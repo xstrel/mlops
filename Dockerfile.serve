@@ -1,0 +1,24 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Зависимости API — отдельно от train
+COPY requirements-serve.txt ./
+RUN pip install --upgrade pip && pip install -r requirements-serve.txt
+
+# Только код сервиса
+COPY serve.py ./
+
+# Непривилегированный пользователь; каталог артефактов будет примонтирован из volume
+RUN useradd --create-home --uid 1000 app \
+    && mkdir -p /app/artifacts \
+    && chown -R app:app /app
+USER app
+
+EXPOSE 8000
+CMD ["uvicorn", "serve:app", "--host", "0.0.0.0", "--port", "8000"]

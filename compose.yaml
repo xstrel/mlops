@@ -1,0 +1,31 @@
+services:
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mlops-train:latest
+    container_name: mlops-train
+    env_file:
+      - .env
+    volumes:
+      - model-data:/app/artifacts
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.serve
+    image: mlops-serve:latest
+    container_name: mlops-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - model-data:/app/artifacts:ro
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  model-data:
+    name: mlops-model-data
