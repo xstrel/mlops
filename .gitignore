@@ -1,18 +1,30 @@
+.env
+.env.*
+!.env.example
+secretkeys.py
+
+# Модели и артефакты
+model.pkl
+*.pkl
+artifacts/
+
+# Python-кеши
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
-.env
-.env.*
-!.env.example
-*.log
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
 .idea/
 .vscode/
+
+# ОС
 .DS_Store
 Thumbs.db
+
+# Логи
+*.log
