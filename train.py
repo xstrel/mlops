@@ -41,6 +41,29 @@ def read_s3_csv(s3, bucket: str, key: str, **read_kwargs) -> pd.DataFrame:
         body.close()
 
 
+def prepare_data(df, target="price"):
+    if target not in df.columns:
+        raise SystemExit(
+            f"[data] Target column {target!r} not found. Columns: {df.columns.tolist()}"
+        )
+
+    df = df.copy()
+    if df[target].dtype == object:
+        cleaned = (
+            df[target].astype(str)
+            .str.replace(r"[^\d.,\-]", "", regex=True)
+            .str.replace(",", ".", regex=False)
+        )
+        df[target] = pd.to_numeric(cleaned, errors="coerce")
+    df = df.dropna(subset=[target]).reset_index(drop=True)
+    return df.drop(columns=[target]), df[target].astype(float)
+
+
+def save_pipeline(model, path):
+    with open(path, "wb") as f:
+        pickle.dump(model, f)
+
+
 def build_pipeline(numeric_features, categorical_features, random_state: int) -> Pipeline:
     numeric_transformer = Pipeline(steps=[
         ("imputer", SimpleImputer(strategy="median")),
@@ -87,26 +110,9 @@ def main() -> int:
         raise SystemExit(f"[s3] {code}: cannot read s3://{bucket}/{key}")
     print(f"      shape={df.shape}  columns={df.columns.tolist()}", flush=True)
 
-    if target not in df.columns:
-        raise SystemExit(
-            f"[data] Target column {target!r} not found. Columns: {df.columns.tolist()}"
-        )
-
-    df = df.copy()
-    if df[target].dtype == object:
-        cleaned = (
-            df[target].astype(str)
-            .str.replace(r"[^\d.,\-]", "", regex=True)
-            .str.replace(",", ".", regex=False)
-        )
-        df[target] = pd.to_numeric(cleaned, errors="coerce")
-    n_before = len(df)
-    df = df.dropna(subset=[target]).reset_index(drop=True)
-    if len(df) != n_before:
-        print(f"[2/6] Dropped {n_before - len(df)} rows without target", flush=True)
-
-    X = df.drop(columns=[target])
-    y = df[target].astype(float)
+    X, y = prepare_data(df, target)
+    if len(X) != len(df):
+        print(f"[2/6] Dropped {len(df) - len(X)} rows without target", flush=True)
 
     numeric_features = X.select_dtypes(include=[np.number]).columns.tolist()
     categorical_features = X.select_dtypes(exclude=[np.number]).columns.tolist()
@@ -139,8 +145,7 @@ def main() -> int:
     )
 
     model_path = os.path.join(artifacts_dir, model_filename)
-    with open(model_path, "wb") as f:
-        pickle.dump(model, f)
+    save_pipeline(model, model_path)
 
     metrics_payload = {
         "run_id": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),

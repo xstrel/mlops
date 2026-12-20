@@ -1,4 +1,19 @@
-# MLOps HW1: предсказание цены жилья
+# Предсказание цены жилья
+
+## ДЗ2
+
+### Тесты
+
+Запускайте команды из корня проекта в окружении Python 3.11.
+
+```bash
+pip install -r requirements-test.txt
+pytest
+```
+
+В файле [tests/test_pipeline.py](tests/test_pipeline.py) проверяются чтение CSV, очистка цены, обработка пропусков и новых категорий, число прогнозов, сохранение и загрузка модели, запрос `POST /predict`. Тесты используют четыре строки для обучения, имитацию S3 и встроенный клиент FastAPI. Docker и ключи не нужны.
+
+## ДЗ1
 
 | Файл | Назначение |
 | :--- | :--- |
@@ -16,7 +31,7 @@
 
 ## Данные
 
-Датасет: `s3://mlops26-course-bucket/prepared/listings.csv` — объявления недвижимости с признаками (`accommodates`, `bedrooms`, `room_type`, `neighbourhood_cleansed` и т. д.) и целевой переменной `price`.
+В файле `s3://mlops26-course-bucket/prepared/listings.csv` хранятся объявления недвижимости с признаками (`accommodates`, `bedrooms`, `room_type`, `neighbourhood_cleansed` и т. д.) и целевой переменной `price`.
 
 Нужны ключи доступа к бакету. Получите их у преподавателя и положите в `.env` (см. ниже). В образ и `compose.yaml` ключи не попадают.
 
@@ -24,7 +39,7 @@
 
 - Docker 24+ и Docker Compose v2.17+ (`docker compose version`)
 - Windows: Docker Desktop с WSL 2
-- Python 3.11+ и Jupyter — только если хотите запускать ноутбуки локально
+- Python 3.11+ и Jupyter нужны, если хотите запускать ноутбуки локально
 
 ## Настройка
 
@@ -47,7 +62,7 @@ S3_KEY=prepared/listings.csv
 TARGET_COLUMN=price
 ```
 
-> Windows cmd: `copy .env.example .env` вместо `cp`. Файл `.env` в `.gitignore` и `.dockerignore` — в Git и в образ не попадает.
+> Windows cmd: `copy .env.example .env` вместо `cp`. Исключения в `.gitignore` и `.dockerignore` защищают `.env` от добавления в Git и образ.
 
 ## Быстрый старт: обучение + API одной командой
 
@@ -73,7 +88,7 @@ mlops-api    | Pipeline steps: ['preprocessor', 'regressor']
 mlops-api    | INFO:     Uvicorn running on http://0.0.0.0:8000
 ```
 
-Если `train` упадёт (например, неверный `S3_KEY`), `api` не запустится — это ожидаемое поведение `depends_on`.
+Если обучение завершится с ошибкой, `depends_on` не даст запуститься сервису `api`.
 
 
 ## Метрики модели
@@ -94,5 +109,6 @@ mlops-api    | INFO:     Uvicorn running on http://0.0.0.0:8000
 
 ```
 /app/artifacts/
-├── model.pkl       # Pipeline(preprocessor + RandomForestRegressor)
-└── metrics.json    # MAE, RMSE, R², MAPE + метаданные запуска
+├── model.pkl
+└── metrics.json
+```
