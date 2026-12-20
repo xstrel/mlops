@@ -35,10 +35,10 @@ st.title("Прогнозы цен на жильё")
 
 with st.sidebar:
     st.header("Данные")
-    st.write("Загрузите один CSV для анализа или два для сравнения.")
+    st.write("Для анализа загружается один CSV, для сравнения выборок нужны два файла.")
     base = st.file_uploader("Базовая выборка", type="csv")
     new = st.file_uploader("Новая выборка", type="csv")
-    st.caption("Используйте UTF-8 и запятые между полями. Назовите столбец прогнозов prediction, y_pred, predicted_price или price.")
+    st.caption("Поддерживается CSV в кодировке UTF-8 с разделителем-запятой. Прогнозы читаются из столбца prediction, y_pred, predicted_price или price.")
 
 if base is None and new is None:
     examples = Path(__file__).parent / "examples"
