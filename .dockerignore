@@ -23,3 +23,5 @@ venv/
 
 # Данные
 data/
+mlflow.db*
+mlruns/

@@ -28,3 +28,6 @@ Thumbs.db
 
 # Логи
 *.log
+data/
+mlflow.db*
+mlruns/
