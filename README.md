@@ -13,6 +13,10 @@ pytest
 
 В файле [tests/test_pipeline.py](tests/test_pipeline.py) проверяются чтение CSV, очистка цены, обработка пропусков и новых категорий, число прогнозов, сохранение и загрузка модели, запрос `POST /predict`. Тесты используют четыре строки для обучения, имитацию S3 и встроенный клиент FastAPI. Docker и ключи не нужны.
 
+### GitHub Actions
+
+При каждом push и открытии или обновлении pull request [workflow](.github/workflows/tests.yml) устанавливает Python 3.11 и тестовые зависимости на Ubuntu, затем запускает `pytest`. [Результаты проверок](https://github.com/xstrel/mlops/actions/workflows/tests.yml) доступны на вкладке Actions.
+
 ## ДЗ1
 
 | Файл | Назначение |
