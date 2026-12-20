@@ -75,7 +75,7 @@ with left:
         data, x="Цена", color="Выборка", color_discrete_map=colors,
         histnorm="percent", barmode="group", nbins=25, height=320,
     )
-    chart.update_layout(yaxis_title="Доля объявлений, %", legend_orientation="h", legend_title="")
+    chart.update_layout(yaxis_title="Доля объявлений, %", legend=dict(orientation="h", y=1.2, title=""))
     st.plotly_chart(chart)
 
 with right:
