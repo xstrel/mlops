@@ -1,0 +1,5 @@
+-r requirements.txt
+mlflow==3.8.1
+SQLAlchemy==2.0.45
+jupyterlab==4.5.0
+python-dotenv==1.2.1
