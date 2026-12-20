@@ -1,27 +1,22 @@
-# Секреты
 .env
 .env.*
 !.env.example
 secretkeys.py
 
-# Локальные артефакты
 model.pkl
 *.pkl
 artifacts/
 
-# Ноутбуки и кеши
 *.ipynb
 .ipynb_checkpoints/
 __pycache__/
 *.pyc
 
-# Git и окружения
 .git
 .gitignore
 .venv/
 venv/
 
-# Данные
 data/
 mlflow.db*
 mlruns/

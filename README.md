@@ -1,138 +1,51 @@
-# Предсказание цены жилья
+# Прогноз цены жилья
+
+Модель предсказывает цену жилья по данным Inside Airbnb. Для запуска нужен Python 3.11. Все команды выполняются из корня проекта.
 
 ## ДЗ2
 
-### Эксперименты MLflow
+### MLflow
 
-В [03_mlflow.ipynb](03_mlflow.ipynb) сохранены результаты двух запусков. Сравнение можно посмотреть прямо на GitHub.
+[Ноутбук с результатами](03_mlflow.ipynb) сравнивает два случайных леса по 50 деревьев на одной тестовой выборке.
 
-Для повторного запуска используйте Python 3.11. Положите исходный CSV в `data/listings.csv` или укажите ключи S3 в `.env` по инструкции ДЗ1. Из корня проекта запустите JupyterLab и выполните все ячейки ноутбука.
+| Глубина | MAE | RMSE | R² |
+| ---: | ---: | ---: | ---: |
+| 8 | 89,601 | 214,760 | 0,646 |
+| 16 | 69,853 | 182,034 | 0,746 |
+
+Для повторного запуска положите данные в `data/listings.csv` или укажите ключи S3 в `.env`. Запустите ноутбук и выполните все ячейки.
 
 ```bash
 pip install -r requirements-mlflow.txt
 jupyter lab 03_mlflow.ipynb
 ```
 
-В обучающей выборке 16 120 объявлений, в тестовой 4 031. Оба леса проверены на одной выборке. При глубине 16 средняя абсолютная ошибка меньше на 19,75.
+MLflow сохраняет параметры и метрики в `mlflow.db`, а обученные Pipeline в `mlruns/`.
 
-| Деревья | Глубина | MAE | RMSE | R² |
-| ---: | ---: | ---: | ---: | ---: |
-| 50 | 8 | 89,601 | 214,760 | 0,646 |
-| 50 | 16 | 69,853 | 182,034 | 0,746 |
-
-Параметры и метрики остаются в локальной базе `mlflow.db`. В папке `mlruns/` у каждого запуска есть свой артефакт `model.pkl` со всеми преобразованиями и моделью. Сервер MLflow не нужен.
-
-### Тесты
-
-Запускайте команды из корня проекта в окружении Python 3.11.
+### Тесты и CI
 
 ```bash
 pip install -r requirements-test.txt
 pytest
 ```
 
-В файле [tests/test_pipeline.py](tests/test_pipeline.py) проверяются чтение CSV, очистка цены, обработка пропусков и новых категорий, число прогнозов, сохранение и загрузка модели, запрос `POST /predict`. Тесты используют четыре строки для обучения, имитацию S3 и встроенный клиент FastAPI. Docker и ключи не нужны.
+[Тесты](tests/test_pipeline.py) проверяют подготовку данных, прогнозы, сохранение модели и `POST /predict`. [GitHub Actions](https://github.com/xstrel/mlops/actions/workflows/tests.yml) запускает их при push и pull request. Ключи и Docker не нужны.
 
-### GitHub Actions
+### Streamlit
 
-При каждом push и открытии или обновлении pull request [workflow](.github/workflows/tests.yml) устанавливает Python 3.11 и тестовые зависимости на Ubuntu, затем запускает `pytest`. [Результаты проверок](https://github.com/xstrel/mlops/actions/workflows/tests.yml) доступны на вкладке Actions.
+```bash
+pip install -r requirements-app.txt
+streamlit run app.py
+```
+
+[Приложение](app.py) открывается с [примерами](examples). Загрузите один CSV для анализа или два для сравнения. Столбец с прогнозами должен называться `price`, `prediction`, `y_pred` или `predicted_price`.
 
 ## ДЗ1
 
-| Файл | Назначение |
-| :--- | :--- |
-| `01_read_data.ipynb` | Разведочный анализ: чтение из S3, структура датасета, пропуски, распределение цены |
-| `01_training.ipynb` | Обучение модели в ноутбуке: `Pipeline` + `ColumnTransformer`, метрики, сохранение `model.pkl` |
-| `train.py` | То же обучение обычным Python-скриптом (используется в Docker) |
-| `serve.py` | FastAPI-сервис: `POST /predict`, `GET /health` |
-| `Dockerfile` | Образ для обучения (`train.py`) |
-| `Dockerfile.serve` | Образ для сервиса (`serve.py`) |
-| `compose.yaml` | Оркестрация: `train` завершается с кодом 0, затем стартует `api` |
-| `requirements.txt` | Зависимости обучения |
-| `requirements-serve.txt` | Зависимости сервиса |
-| `.env.example` | Шаблон переменных окружения |
-| `.gitignore` / `.dockerignore` | Исключают ключи, `model.pkl`, кеши |
-
-## Данные
-
-В файле `s3://mlops26-course-bucket/prepared/listings.csv` хранятся объявления недвижимости с признаками (`accommodates`, `bedrooms`, `room_type`, `neighbourhood_cleansed` и т. д.) и целевой переменной `price`.
-
-Нужны ключи доступа к бакету. Получите их у преподавателя и положите в `.env` (см. ниже). В образ и `compose.yaml` ключи не попадают.
-
-## Требования
-
-- Docker 24+ и Docker Compose v2.17+ (`docker compose version`)
-- Windows: Docker Desktop с WSL 2
-- Python 3.11+ и Jupyter нужны, если хотите запускать ноутбуки локально
-
-## Настройка
-
-```bash
-git clone https://github.com/xstrel/mlops.git
-cd mlops
-
-cp .env.example .env
-```
-
-Откройте `.env` и впишите ключи:
-
-```text
-AWS_ACCESS_KEY_ID=YCAJ...
-AWS_SECRET_ACCESS_KEY=...
-S3_ENDPOINT_URL=https://storage.yandexcloud.net
-S3_REGION=ru-central1
-S3_BUCKET=mlops26-course-bucket
-S3_KEY=prepared/listings.csv
-TARGET_COLUMN=price
-```
-
-> Windows cmd: `copy .env.example .env` вместо `cp`. Исключения в `.gitignore` и `.dockerignore` защищают `.env` от добавления в Git и образ.
-
-## Быстрый старт: обучение + API одной командой
+Создайте `.env` с переменными `AWS_ACCESS_KEY_ID` и `AWS_SECRET_ACCESS_KEY`. Команда запускает обучение на `s3://mlops26-course-bucket/prepared/listings.csv` и сервис FastAPI.
 
 ```bash
 docker compose up --build
 ```
 
-Что происходит:
-
-1. Собираются два образа: `mlops-train` и `mlops-serve`.
-2. Сервис `train` читает CSV из S3, обучает `Pipeline` (`ColumnTransformer` + `RandomForestRegressor`), сохраняет `model.pkl` и `metrics.json` в volume `mlops-model-data`, **завершается с кодом 0**.
-3. Сервис `api` стартует **только после** успешного завершения `train` (`depends_on: condition: service_completed_successfully`), загружает `model.pkl` из того же volume **без обучения** и начинает принимать запросы на `http://localhost:8000`.
-
-Ожидаемый фрагмент лога:
-
-```
-mlops-train  | [5/6] MAE=61.77 RMSE=171.64 R2=0.7739 MAPE=31.46%
-mlops-train  | [6/6] Saved /app/artifacts/model.pkl (...) and /app/artifacts/metrics.json
-mlops-train exited with code 0
-
-mlops-api    | Loaded model from /app/artifacts/model.pkl: Pipeline
-mlops-api    | Pipeline steps: ['preprocessor', 'regressor']
-mlops-api    | INFO:     Uvicorn running on http://0.0.0.0:8000
-```
-
-Если обучение завершится с ошибкой, `depends_on` не даст запуститься сервису `api`.
-
-
-## Метрики модели
-
-Тестовая выборка (20 % от 20 151 объявления, `random_state=42`):
-
-| Метрика | Значение |
-| :--- | :--- |
-| MAE | ≈ 61.8 |
-| RMSE | ≈ 171.6 |
-| R² | ≈ 0.774 |
-| MAPE | ≈ 31.5 % |
-| Средняя цена в test | 246.71 |
-
-Метрики сохраняются в `metrics.json` рядом с моделью (в volume). Небольшие отклонения от ноутбука возможны из-за `n_jobs=-1` в `RandomForestRegressor`.
-
-## Структура артефактов в volume
-
-```
-/app/artifacts/
-├── model.pkl
-└── metrics.json
-```
+После обучения откройте [документацию API](http://localhost:8000/docs).
