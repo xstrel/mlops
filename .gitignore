@@ -3,30 +3,24 @@
 !.env.example
 secretkeys.py
 
-# Модели и артефакты
 model.pkl
 *.pkl
 artifacts/
 
-# Python-кеши
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
 
-# Jupyter
 .ipynb_checkpoints/
 
-# IDE
 .idea/
 .vscode/
 
-# ОС
 .DS_Store
 Thumbs.db
 
-# Логи
 *.log
 data/
 mlflow.db*
